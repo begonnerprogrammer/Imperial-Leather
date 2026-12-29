@@ -21,9 +21,11 @@ function loadCustomers() {
 
     if (!Array.isArray(saved)) return []
 
-    return saved.map((customer) => ({
-      ...customer,
-      city: customer.city || '',
+   return saved.map((customer) => ({
+  ...customer,
+  city: customer.city || '',
+  payment: customer.payment || '',
+  bank: customer.bank || '',
       transactions: Array.isArray(customer.transactions)
         ? customer.transactions
         : [],
@@ -161,22 +163,30 @@ function App() {
     }
   }, [])
 
-  const addCustomer = (name, city, category) => {
-    const customer = {
-      id: `${category}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name,
-      city,
-      category,
-      createdAt: new Date().toISOString(),
-      openingBalance: 0,
-      balance: 0,
-      transactions: [],
-    }
-
-    setCustomers((current) => [...current, customer])
-
-    return customer
+ const addCustomer = (
+  name,
+  city,
+  category,
+  payment = '',
+  bank = '',
+) => {
+  const customer = {
+    id: `${category}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    city,
+    category,
+    payment,
+    bank,
+    createdAt: new Date().toISOString(),
+    openingBalance: 0,
+    balance: 0,
+    transactions: [],
   }
+
+  setCustomers((current) => [...current, customer])
+
+  return customer
+}
 
   const updateCustomer = (updatedCustomer) => {
     setCustomers((current) =>

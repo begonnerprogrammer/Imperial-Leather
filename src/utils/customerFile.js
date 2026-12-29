@@ -71,6 +71,8 @@ function buildCustomerFile(customer) {
       id: customer.id,
       name: customer.name,
       city: customer.city || '',
+      payment: customer.payment || '',
+bank: customer.bank || '',
       category: categoryNames[customer.category] || customer.category,
       addedOn: customer.createdAt,
       openingBalance: Number(customer.openingBalance) || 0,
@@ -131,18 +133,37 @@ async function getWritableDirectory(category) {
   let permission = 'granted'
 
   if (typeof handle.queryPermission === 'function') {
-    permission = await handle.queryPermission({ mode: 'readwrite' })
-  }
-
-  if (
-    permission !== 'granted' &&
-    typeof handle.requestPermission === 'function'
-  ) {
-    permission = await handle.requestPermission({ mode: 'readwrite' })
+    permission = await handle.queryPermission({
+      mode: 'readwrite',
+    })
   }
 
   if (permission !== 'granted') {
-    throw new Error('Folder permission denied. Please allow read and write access.')
+    if (typeof handle.requestPermission === 'function') {
+      permission = await handle.requestPermission({
+        mode: 'readwrite',
+      })
+    }
+  }
+
+  if (permission !== 'granted') {
+    // Ask the user to select the folder again.
+    const newHandle = await window.showDirectoryPicker({
+      id: `imperial-${category}-customers`,
+      mode: 'readwrite',
+    })
+
+    await rememberDirectoryHandle(category, newHandle)
+
+    const newPermission = await newHandle.requestPermission({
+      mode: 'readwrite',
+    })
+
+    if (newPermission !== 'granted') {
+      throw new Error('Read/write permission was not granted.')
+    }
+
+    return newHandle
   }
 
   return handle

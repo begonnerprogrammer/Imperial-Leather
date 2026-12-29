@@ -12,8 +12,10 @@ function CustomerCategory({
   onNavigate,
 }) {
   const [showForm, setShowForm] = useState(false)
-  const [name, setName] = useState('')
-  const [city, setCity] = useState('')
+ const [name, setName] = useState('')
+const [city, setCity] = useState('')
+const [payment, setPayment] = useState('')
+const [bank, setBank] = useState('')
   const [directoryHandle, setDirectoryHandle] = useState(null)
   const [status, setStatus] = useState(null)
 
@@ -59,11 +61,19 @@ function CustomerCategory({
 
     if (!trimmedName || !trimmedCity) return
 
-    const customer = onAddCustomer(trimmedName, trimmedCity, category)
+    const customer = onAddCustomer(
+  trimmedName,
+  trimmedCity,
+  category,
+  payment.trim(),
+  bank.trim(),
+)
 
-    setName('')
-    setCity('')
-    setShowForm(false)
+setName('')
+setCity('')
+setPayment('')
+setBank('')
+setShowForm(false)
 
     try {
       const savedPath = await saveCustomerFile(customer, directoryHandle)
@@ -139,7 +149,23 @@ function CustomerCategory({
               onChange={(event) => setCity(event.target.value)}
               required
             />
+<input
+  type="text"
+  className="customer-input"
+  placeholder="Payment (Cash, Cheque, Receipt, etc.)"
+  aria-label="Payment"
+  value={payment}
+  onChange={(event) => setPayment(event.target.value)}
+/>
 
+<input
+  type="text"
+  className="customer-input"
+  placeholder="Bank information"
+  aria-label="Bank information"
+  value={bank}
+  onChange={(event) => setBank(event.target.value)}
+/>
             <button
               type="submit"
               className="customer-submit-btn"

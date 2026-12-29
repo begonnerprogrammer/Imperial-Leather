@@ -51,9 +51,11 @@ function CustomerDetail({
   const [showBalance, setShowBalance] = useState(false)
   const [showEditCustomer, setShowEditCustomer] = useState(false)
 
+  
   const [editName, setEditName] = useState(customer?.name || '')
-  const [editCity, setEditCity] = useState(customer?.city || '')
-
+const [editCity, setEditCity] = useState(customer?.city || '')
+const [editPayment, setEditPayment] = useState(customer?.payment || '')
+const [editBank, setEditBank] = useState(customer?.bank || '')
   const [amount, setAmount] = useState('')
   const [transactionDate, setTransactionDate] = useState(today())
   const [transactionType, setTransactionType] = useState('Credit Given')
@@ -134,11 +136,13 @@ function CustomerDetail({
 
     if (!trimmedName || !trimmedCity) return
 
-    const updatedCustomer = {
-      ...customer,
-      name: trimmedName,
-      city: trimmedCity,
-    }
+   const updatedCustomer = {
+  ...customer,
+  name: trimmedName,
+  city: trimmedCity,
+  payment: editPayment.trim(),
+  bank: editBank.trim(),
+}
 
     await persistCustomer(updatedCustomer, 'Customer information saved.')
     setShowEditCustomer(false)
@@ -294,6 +298,20 @@ function CustomerDetail({
             </span>
           </div>
 
+<div className="customer-detail-row">
+  <span className="customer-detail-label">Payment</span>
+  <span className="customer-detail-value">
+    {customer.payment || 'Not added'}
+  </span>
+</div>
+
+<div className="customer-detail-row">
+  <span className="customer-detail-label">Bank</span>
+  <span className="customer-detail-value">
+    {customer.bank || 'Not added'}
+  </span>
+</div>
+
           <div className="customer-detail-row">
             <span className="customer-detail-label">Category</span>
             <span className="customer-detail-value">
@@ -337,9 +355,11 @@ function CustomerDetail({
           className="customer-balance-btn"
           onClick={() => {
             setShowBalance(false)
-            setEditName(customer.name)
-            setEditCity(customer.city || '')
-            setShowEditCustomer(!showEditCustomer)
+           setEditName(customer.name)
+setEditCity(customer.city || '')
+setEditPayment(customer.payment || '')
+setEditBank(customer.bank || '')
+setShowEditCustomer(!showEditCustomer)
           }}
         >
           <i className="fa-solid fa-pen"></i>
@@ -388,6 +408,21 @@ function CustomerDetail({
             onChange={(event) => setEditCity(event.target.value)}
             required
           />
+          <input
+  type="text"
+  className="customer-input"
+  placeholder="Payment (Cash, Cheque, Receipt, etc.)"
+  value={editPayment}
+  onChange={(event) => setEditPayment(event.target.value)}
+/>
+
+<input
+  type="text"
+  className="customer-input"
+  placeholder="Bank information"
+  value={editBank}
+  onChange={(event) => setEditBank(event.target.value)}
+/>
 
           <div className="balance-actions">
             <button
