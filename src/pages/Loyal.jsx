@@ -1,5 +1,4 @@
 import CustomerCategory from '../components/CustomerCategory'
-
 function Loyal(props) {
   return (
     <CustomerCategory

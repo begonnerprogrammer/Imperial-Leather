@@ -1,8 +1,8 @@
+
 import { useEffect, useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import "./Header.css";
+import { syncCustomersWithFiles } from './utils/customerFile'
+import './Header.css'
+
 import Home from './pages/Home'
 import Customers from './pages/Customers'
 import Loyal from './pages/Loyal'
@@ -18,7 +18,20 @@ const CUSTOMERS_KEY = 'imperial-customers'
 function loadCustomers() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(CUSTOMERS_KEY))
-    return Array.isArray(saved) ? saved : []
+
+    if (!Array.isArray(saved)) return []
+
+    return saved.map((customer) => ({
+      ...customer,
+      city: customer.city || '',
+      transactions: Array.isArray(customer.transactions)
+        ? customer.transactions
+        : [],
+      openingBalance:
+        customer.openingBalance !== undefined
+          ? Number(customer.openingBalance) || 0
+          : Number(customer.balance) || 0,
+    }))
   } catch {
     return []
   }
@@ -50,7 +63,9 @@ function usePathname() {
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname)
+
     window.addEventListener('popstate', onPopState)
+
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
@@ -61,120 +76,224 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [pathname, setPathname] = usePathname()
   const [customers, setCustomers] = useState(loadCustomers)
+
   const detailMatch = pathname.match(/^\/customer\/([^/]+)$/)
+
   const detailCustomer = detailMatch
-    ? customers.find((customer) => customer.id === decodeURIComponent(detailMatch[1]))
+    ? customers.find(
+        (customer) =>
+          customer.id === decodeURIComponent(detailMatch[1]),
+      )
     : null
+
   const Page = detailMatch ? CustomerDetail : pages[pathname] || Home
 
+  // Save customer information in browser storage.
   useEffect(() => {
-    window.localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers))
+    window.localStorage.setItem(
+      CUSTOMERS_KEY,
+      JSON.stringify(customers),
+    )
   }, [customers])
 
-  const addCustomer = (name, category) => {
+  // Synchronize customer records with PC JSON files.
+  useEffect(() => {
+    let isActive = true
+    let isSyncing = false
+
+    const synchronizeCustomers = async () => {
+      if (isSyncing) return
+
+      isSyncing = true
+
+      try {
+        const result = await syncCustomersWithFiles(loadCustomers())
+
+        if (!isActive || result.checkedCategories.length === 0) {
+          return
+        }
+
+        if (result.removedCount > 0) {
+          setCustomers(result.customers)
+        }
+
+        console.log('Customer synchronization completed:', {
+          checkedCategories: result.checkedCategories,
+          removedCustomers: result.removedCount,
+        })
+      } catch (error) {
+        console.error('Customer synchronization failed:', error)
+      } finally {
+        isSyncing = false
+      }
+    }
+
+    // Synchronize when the app opens.
+    synchronizeCustomers()
+
+    // Synchronize when returning to the browser.
+    const handleFocus = () => {
+      synchronizeCustomers()
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        synchronizeCustomers()
+      }
+    }
+
+    window.addEventListener('focus', handleFocus)
+
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibilityChange,
+    )
+
+    return () => {
+      isActive = false
+
+      window.removeEventListener('focus', handleFocus)
+
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibilityChange,
+      )
+    }
+  }, [])
+
+  const addCustomer = (name, city, category) => {
     const customer = {
       id: `${category}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name,
+      city,
       category,
       createdAt: new Date().toISOString(),
+      openingBalance: 0,
       balance: 0,
+      transactions: [],
     }
+
     setCustomers((current) => [...current, customer])
+
     return customer
   }
 
-  const adjustBalance = (customerId, amount) => {
+  const updateCustomer = (updatedCustomer) => {
     setCustomers((current) =>
       current.map((customer) =>
-        customer.id === customerId
-          ? { ...customer, balance: (Number(customer.balance) || 0) + amount }
+        customer.id === updatedCustomer.id
+          ? updatedCustomer
           : customer,
       ),
     )
+
+    return updatedCustomer
+  }
+
+  const deleteCustomer = (customerId, category) => {
+    setCustomers((current) =>
+      current.filter((customer) => customer.id !== customerId),
+    )
+
+    const categoryPath = `/${category}`
+
+    window.history.pushState({}, '', categoryPath)
+    setPathname(categoryPath)
   }
 
   const goTo = (event, path) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
       return
     }
+
     event.preventDefault()
+
     if (path !== pathname) {
       window.history.pushState({}, '', path)
       setPathname(path)
     }
+
     setMenuOpen(false)
   }
 
   return (
     <>
-     <header className="imperial-header">
-      <div className="header-container">
+      <header className="imperial-header">
+        <div className="header-container">
+          <a
+            href="/"
+            className="brand-logo"
+            onClick={(event) => goTo(event, '/')}
+          >
+            <img
+              src="/logo.jpeg"
+              alt="Imperial Leather Logo"
+              className="logo-image"
+              style={{ width: '40px', height: '40px' }}
+            />
+          </a>
 
-        {/* Brand Logo */}
-      <a href="/" className="brand-logo" onClick={(event) => goTo(event, '/')}>
-  <img
-    src="../public/logo.jpeg"
-    alt="Imperial Leather Logo"
-    className="logo-image"
-    style={{ width: "40px", height: "40px" }}
-  />
-</a>
+          <nav
+            id="primary-navigation"
+            className={menuOpen ? 'navigation open' : 'navigation'}
+          >
+            {navItems.map((item) => {
+              const isCustomerSection =
+                customerSubPaths.includes(pathname) ||
+                pathname.startsWith('/customer/')
 
-        {/* Navigation */}
-        <nav
-          id="primary-navigation"
-          className={menuOpen ? "navigation open" : "navigation"}
-        >
-          {navItems.map((item) => {
-            const isCustomerSection =
-              customerSubPaths.includes(pathname) || pathname.startsWith('/customer/')
-            const isActive =
-              pathname === item.path || (item.path === '/customers' && isCustomerSection)
-            return (
-              <a
-                key={item.path}
-                href={item.path}
-                className={isActive ? 'active' : undefined}
-                onClick={(event) => goTo(event, item.path)}
-              >
-                {item.label}
-              </a>
-            )
-          })}
-        </nav>
+              const isActive =
+                pathname === item.path ||
+                (item.path === '/customers' && isCustomerSection)
 
-        {/* Mobile Menu */}
-        <button
-          className="menu-btn"
-          aria-label="Menu"
-          aria-controls="primary-navigation"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <i className="fa-solid fa-bars"></i>
-        </button>
+              return (
+                <a
+                  key={item.path}
+                  href={item.path}
+                  className={isActive ? 'active' : undefined}
+                  onClick={(event) => goTo(event, item.path)}
+                >
+                  {item.label}
+                </a>
+              )
+            })}
+          </nav>
 
-      </div>
-
-      {/* Hero Section */}
-      <section className="hero-section">
-        <div className="hero-content">
-          <Page
-            key={pathname}
-            onNavigate={goTo}
-            customers={customers}
-            onAddCustomer={addCustomer}
-            onAdjustBalance={adjustBalance}
-            customer={detailCustomer}
-          />
+          <button
+            className="menu-btn"
+            aria-label="Menu"
+            aria-controls="primary-navigation"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <i className="fa-solid fa-bars"></i>
+          </button>
         </div>
-      </section>
-    </header>
 
-    <footer className="imperial-footer">
-      <p>All Right Reserved</p>
-    </footer>
+        <section className="hero-section">
+          <div className="hero-content">
+            <Page
+              key={pathname}
+              onNavigate={goTo}
+              customers={customers}
+              onAddCustomer={addCustomer}
+              onUpdateCustomer={updateCustomer}
+              onDeleteCustomer={deleteCustomer}
+              customer={detailCustomer}
+            />
+          </div>
+        </section>
+      </header>
 
+      <footer className="imperial-footer">
+        <p>All Right Reserved</p>
+      </footer>
     </>
   )
 }

@@ -1,5 +1,7 @@
+
 import { useState } from 'react'
 import '../Customers.css'
+
 import { rememberDirectoryHandle, saveCustomerFile } from '../utils/customerFile'
 
 function CustomerCategory({
@@ -11,9 +13,13 @@ function CustomerCategory({
 }) {
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
+  const [city, setCity] = useState('')
   const [directoryHandle, setDirectoryHandle] = useState(null)
   const [status, setStatus] = useState(null)
-  const categoryCustomers = customers.filter((customer) => customer.category === category)
+
+  const categoryCustomers = customers.filter(
+    (customer) => customer.category === category,
+  )
 
   const handleAddClick = async () => {
     if (showForm) {
@@ -27,11 +33,15 @@ function CustomerCategory({
           id: `imperial-${category}-customers`,
           mode: 'readwrite',
         })
+
         setDirectoryHandle(handle)
         await rememberDirectoryHandle(category, handle)
       } catch (error) {
         if (error?.name !== 'AbortError') {
-          setStatus({ type: 'error', text: 'Could not open the folder picker.' })
+          setStatus({
+            type: 'error',
+            text: 'Could not open the folder picker.',
+          })
         }
         return
       }
@@ -43,19 +53,32 @@ function CustomerCategory({
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const trimmedName = name.trim()
-    if (!trimmedName) return
 
-    const customer = onAddCustomer(trimmedName, category)
+    const trimmedName = name.trim()
+    const trimmedCity = city.trim()
+
+    if (!trimmedName || !trimmedCity) return
+
+    const customer = onAddCustomer(trimmedName, trimmedCity, category)
+
     setName('')
+    setCity('')
     setShowForm(false)
 
     try {
       const savedPath = await saveCustomerFile(customer, directoryHandle)
-      setStatus({ type: 'success', text: `${customer.name} saved to ${savedPath}` })
+
+      setStatus({
+        type: 'success',
+        text: `${customer.name} saved to ${savedPath}`,
+      })
     } catch (error) {
       console.error('Failed to save customer file', error)
-      setStatus({ type: 'error', text: `${customer.name} was added, but saving the file failed.` })
+
+      setStatus({
+        type: 'error',
+        text: `${customer.name} was added to the system, but PC file saving failed: ${error.message}`,
+      })
     }
   }
 
@@ -78,6 +101,7 @@ function CustomerCategory({
             {categoryCustomers.length}{' '}
             {categoryCustomers.length === 1 ? 'customer' : 'customers'}
           </span>
+
           <button
             type="button"
             className="customer-add-btn"
@@ -91,22 +115,38 @@ function CustomerCategory({
         {showForm && (
           <form className="customer-form" onSubmit={handleSubmit}>
             {directoryHandle && (
-              <span className="customer-folder">Saving to folder: {directoryHandle.name}</span>
+              <span className="customer-folder">
+                Saving to folder: {directoryHandle.name}
+              </span>
             )}
-            <div className="customer-form-row">
-              <input
-                type="text"
-                className="customer-input"
-                placeholder="Enter customer name"
-                aria-label="Customer name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="customer-submit-btn" disabled={!name.trim()}>
-                Add Customer
-              </button>
-            </div>
+
+            <input
+              type="text"
+              className="customer-input"
+              placeholder="Enter customer name"
+              aria-label="Customer name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+            />
+
+            <input
+              type="text"
+              className="customer-input"
+              placeholder="Enter customer city"
+              aria-label="Customer city"
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+              required
+            />
+
+            <button
+              type="submit"
+              className="customer-submit-btn"
+              disabled={!name.trim() || !city.trim()}
+            >
+              Add Customer
+            </button>
           </form>
         )}
 
@@ -123,13 +163,25 @@ function CustomerCategory({
                 <button
                   type="button"
                   className="customer-item"
-                  onClick={(event) => onNavigate(event, `/customer/${customer.id}`)}
+                  onClick={(event) =>
+                    onNavigate(event, `/customer/${customer.id}`)
+                  }
                 >
                   <span className="customer-avatar">
                     {customer.name.charAt(0).toUpperCase()}
                   </span>
-                  <span className="customer-name">{customer.name}</span>
-                  <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+
+                  <span className="customer-name">
+                    {customer.name}
+                    <small className="customer-city">
+                      {customer.city || 'City not added'}
+                    </small>
+                  </span>
+
+                  <i
+                    className="fa-solid fa-chevron-right"
+                    aria-hidden="true"
+                  ></i>
                 </button>
               </li>
             ))}

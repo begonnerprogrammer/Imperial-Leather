@@ -497,3 +497,175 @@
     flex-direction: column;
   }
 }
+
+
+
+/* Customer city */
+
+.customer-city {
+  display: block;
+  margin-top: 5px;
+  color: #c6a46b;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* Transaction form */
+
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.transaction-label {
+  color: #c6a46b;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.transaction-form select.customer-input {
+  width: 100%;
+  color: #f4e8d5;
+}
+
+.transaction-form select.customer-input option {
+  background: #211810;
+  color: #f4e8d5;
+}
+
+.customer-balance-panel h3,
+.transaction-history h3 {
+  margin: 4px 0 12px;
+  color: #e6cb96;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 23px;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Transaction history */
+
+.transaction-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.transaction-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid rgba(185, 154, 97, 0.35);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.7);
+}
+
+.transaction-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: #f4e8d5;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-info strong {
+  color: #e6cb96;
+  font-size: 12px;
+}
+
+.transaction-credit {
+  color: #f0b3b3 !important;
+}
+
+.transaction-payment {
+  color: #a8d8a0 !important;
+}
+
+.transaction-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.transaction-edit-btn,
+.transaction-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(185, 154, 97, 0.6);
+  border-radius: 3px;
+  background: transparent;
+  color: #e6cb96;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.transaction-edit-btn:hover {
+  background: #b99a61;
+  color: #17110d;
+}
+
+.transaction-delete-btn {
+  border-color: rgba(220, 120, 120, 0.6);
+  color: #f0b3b3;
+}
+
+.transaction-delete-btn:hover {
+  background: rgba(220, 120, 120, 0.2);
+}
+
+.transaction-edit-btn:disabled,
+.transaction-delete-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.transaction-edit-btn:focus-visible,
+.transaction-delete-btn:focus-visible {
+  outline: 2px solid #e2c58f;
+  outline-offset: 3px;
+}
+
+.customer-detail-actions .customer-remove-btn {
+  flex: 0 0 auto;
+}
+
+.transaction-history .customer-empty {
+  margin-top: 5px;
+}
+
+@media (max-width: 650px) {
+  .transaction-card {
+    align-items: flex-start;
+    padding: 11px;
+  }
+
+  .transaction-actions {
+    gap: 5px;
+  }
+
+  .transaction-edit-btn,
+  .transaction-delete-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .customer-detail-actions .customer-remove-btn {
+    width: 100%;
+  }
+}
+

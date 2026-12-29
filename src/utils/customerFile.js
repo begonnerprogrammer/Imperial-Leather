@@ -1,3 +1,4 @@
+
 const DB_NAME = 'imperial-leather'
 const STORE_NAME = 'customerDirectories'
 
@@ -10,55 +11,78 @@ const categoryNames = {
 function openDirectoryDb() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1)
+
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) {
         request.result.createObjectStore(STORE_NAME)
       }
     }
+
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
 }
 
 export async function rememberDirectoryHandle(category, handle) {
+  const db = await openDirectoryDb()
+
   try {
-    const db = await openDirectoryDb()
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite')
       tx.objectStore(STORE_NAME).put(handle, category)
       tx.oncomplete = resolve
       tx.onerror = () => reject(tx.error)
     })
+  } finally {
     db.close()
-  } catch (error) {
-    console.warn('Could not remember the selected folder', error)
   }
 }
 
 async function getRememberedDirectoryHandle(category) {
+  const db = await openDirectoryDb()
+
   try {
-    const db = await openDirectoryDb()
-    const handle = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly')
       const request = tx.objectStore(STORE_NAME).get(category)
+
       request.onsuccess = () => resolve(request.result || null)
       request.onerror = () => reject(request.error)
     })
+  } finally {
     db.close()
-    return handle
-  } catch (error) {
-    console.warn('Could not read the saved folder handle', error)
-    return null
   }
 }
 
 function buildCustomerFile(customer) {
+  const transactions = customer.transactions || []
+
+  const calculatedBalance =
+    (Number(customer.openingBalance) || 0) +
+    transactions.reduce((total, transaction) => {
+      const amount = Number(transaction.amount) || 0
+      return total + (
+        transaction.type === 'Credit Given' ? amount : -amount
+      )
+    }, 0)
+
   return JSON.stringify(
     {
+      id: customer.id,
       name: customer.name,
+      city: customer.city || '',
       category: categoryNames[customer.category] || customer.category,
       addedOn: customer.createdAt,
-      balance: Number(customer.balance) || 0,
+      openingBalance: Number(customer.openingBalance) || 0,
+      balance: calculatedBalance,
+      transactions: transactions.map((transaction) => ({
+        id: transaction.id,
+        amount: Number(transaction.amount),
+        date: transaction.date,
+        type: transaction.type,
+        billNo: transaction.billNo || '',
+      })),
+      updatedAt: new Date().toISOString(),
     },
     null,
     2,
@@ -71,6 +95,7 @@ function buildFileName(customer) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+
   return `${safeName || 'customer'}.json`
 }
 
@@ -78,20 +103,65 @@ function downloadFile(fileName, content) {
   const blob = new Blob([content], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
+
   anchor.href = url
   anchor.download = fileName
+
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(url)
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function getWritableDirectory(category) {
+  let handle = await getRememberedDirectoryHandle(category)
+
+  if (!handle && typeof window.showDirectoryPicker === 'function') {
+    handle = await window.showDirectoryPicker({
+      id: `imperial-${category}-customers`,
+      mode: 'readwrite',
+    })
+
+    await rememberDirectoryHandle(category, handle)
+  }
+
+  if (!handle) return null
+
+  let permission = 'granted'
+
+  if (typeof handle.queryPermission === 'function') {
+    permission = await handle.queryPermission({ mode: 'readwrite' })
+  }
+
+  if (
+    permission !== 'granted' &&
+    typeof handle.requestPermission === 'function'
+  ) {
+    permission = await handle.requestPermission({ mode: 'readwrite' })
+  }
+
+  if (permission !== 'granted') {
+    throw new Error('Folder permission denied. Please allow read and write access.')
+  }
+
+  return handle
 }
 
 async function writeCustomerFile(customer, directoryHandle) {
   const fileName = buildFileName(customer)
-  const fileHandle = await directoryHandle.getFileHandle(fileName, { create: true })
+  const fileHandle = await directoryHandle.getFileHandle(fileName, {
+    create: true,
+  })
+
   const writable = await fileHandle.createWritable()
-  await writable.write(buildCustomerFile(customer))
-  await writable.close()
+
+  try {
+    await writable.write(buildCustomerFile(customer))
+  } finally {
+    await writable.close()
+  }
+
   return `${directoryHandle.name}/${fileName}`
 }
 
@@ -100,55 +170,176 @@ export async function saveCustomerFile(customer, directoryHandle) {
     return writeCustomerFile(customer, directoryHandle)
   }
 
+  const rememberedHandle = await getRememberedDirectoryHandle(
+    customer.category,
+  )
+
+  const handle = rememberedHandle || null
+
+  if (handle) {
+    return writeCustomerFile(customer, handle)
+  }
+
   const fileName = buildFileName(customer)
   downloadFile(fileName, buildCustomerFile(customer))
+
   return fileName
 }
 
 export async function updateCustomerFile(customer) {
-  let directoryHandle = await getRememberedDirectoryHandle(customer.category)
+  let handle
 
-  if (!directoryHandle && typeof window.showDirectoryPicker === 'function') {
-    try {
-      directoryHandle = await window.showDirectoryPicker({
-        id: `imperial-${customer.category}-customers`,
-        mode: 'readwrite',
-      })
-      await rememberDirectoryHandle(customer.category, directoryHandle)
-    } catch (error) {
-      if (error?.name === 'AbortError') {
-        return { updated: false, reason: 'cancelled' }
-      }
-      throw error
+  try {
+    handle = await getWritableDirectory(customer.category)
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      return { updated: false, reason: 'cancelled' }
     }
+    throw error
   }
 
-  if (!directoryHandle) {
+  if (!handle) {
     const fileName = buildFileName(customer)
     downloadFile(fileName, buildCustomerFile(customer))
-    return { updated: true, path: fileName, downloaded: true }
-  }
 
-  let permission = 'granted'
-  try {
-    if (typeof directoryHandle.queryPermission === 'function') {
-      permission = await directoryHandle.queryPermission({ mode: 'readwrite' })
-      if (
-        permission !== 'granted' &&
-        typeof directoryHandle.requestPermission === 'function'
-      ) {
-        permission = await directoryHandle.requestPermission({ mode: 'readwrite' })
-      }
+    return {
+      updated: true,
+      downloaded: true,
+      path: fileName,
     }
-  } catch (error) {
-    console.warn('Could not verify folder permission', error)
-    permission = 'denied'
   }
 
-  if (permission !== 'granted') {
-    return { updated: false, reason: 'permission' }
-  }
+  const path = await writeCustomerFile(customer, handle)
 
-  const path = await writeCustomerFile(customer, directoryHandle)
-  return { updated: true, path }
+  return {
+    updated: true,
+    downloaded: false,
+    path,
+  }
 }
+
+export async function deleteCustomerFile(customer) {
+  let handle
+
+  try {
+    handle = await getWritableDirectory(customer.category)
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      return { deleted: false, reason: 'cancelled' }
+    }
+    throw error
+  }
+
+  if (!handle) {
+    throw new Error(
+      'The customer folder is unavailable. Cannot safely delete the PC file.',
+    )
+  }
+
+  const fileName = buildFileName(customer)
+
+  try {
+    await handle.removeEntry(fileName)
+    return { deleted: true, path: `${handle.name}/${fileName}` }
+  } catch (error) {
+    if (error?.name === 'NotFoundError') {
+      return { deleted: true, alreadyMissing: true }
+    }
+    throw error
+  }
+}
+
+
+
+/**
+ * Checks the saved customer folders against the customers
+ * currently stored in the application.
+ *
+ * Customers are removed from app data only when their
+ * category folder was successfully checked and their
+ * corresponding JSON file is missing.
+ */
+export async function syncCustomersWithFiles(customers) {
+  const categories = ['loyal', 'routine', 'cash']
+  const checkedCategories = new Set()
+  const existingIds = new Set()
+  const existingFileNames = new Set()
+
+  for (const category of categories) {
+    try {
+      const handle = await getRememberedDirectoryHandle(category)
+
+      if (!handle) continue
+
+      // Never request permission automatically.
+      // If permission is unavailable, preserve app data.
+      if (typeof handle.queryPermission === 'function') {
+        const permission = await handle.queryPermission({
+          mode: 'read',
+        })
+
+        if (permission !== 'granted') continue
+      }
+
+      // The folder is accessible, so it can be checked safely.
+      checkedCategories.add(category)
+
+      for await (const [fileName, fileHandle] of handle.entries()) {
+        if (
+          fileHandle.kind !== 'file' ||
+          !fileName.toLowerCase().endsWith('.json')
+        ) {
+          continue
+        }
+
+        existingFileNames.add(`${category}/${fileName.toLowerCase()}`)
+
+        try {
+          const file = await fileHandle.getFile()
+          const content = await file.text()
+          const data = JSON.parse(content)
+
+          if (data.id) {
+            existingIds.add(String(data.id))
+          }
+        } catch (error) {
+          // A malformed JSON file is still an existing file.
+          // Preserve it rather than deleting its customer.
+          console.warn(
+            `Could not read customer file: ${fileName}`,
+            error,
+          )
+        }
+      }
+    } catch (error) {
+      console.warn(
+        `Could not synchronize ${category} customers`,
+        error,
+      )
+
+      // Do not mark inaccessible folders as checked.
+      checkedCategories.delete(category)
+    }
+  }
+
+  const syncedCustomers = customers.filter((customer) => {
+    if (!checkedCategories.has(customer.category)) {
+      return true
+    }
+
+    const fileName = buildFileName(customer).toLowerCase()
+    const fileKey = `${customer.category}/${fileName}`
+
+    return (
+      existingIds.has(String(customer.id)) ||
+      existingFileNames.has(fileKey)
+    )
+  })
+
+  return {
+    customers: syncedCustomers,
+    checkedCategories: [...checkedCategories],
+    removedCount: customers.length - syncedCustomers.length,
+  }
+}
+
