@@ -247,6 +247,7 @@ export async function updateCustomerFile(customer) {
   }
 }
 
+
 export async function deleteCustomerFile(customer) {
   let handle
 
@@ -265,18 +266,54 @@ export async function deleteCustomerFile(customer) {
     )
   }
 
-  const fileName = buildFileName(customer)
+  const expectedFileName = buildFileName(customer).toLowerCase()
+  const filesToDelete = []
 
-  try {
-    await handle.removeEntry(fileName)
-    return { deleted: true, path: `${handle.name}/${fileName}` }
-  } catch (error) {
-    if (error?.name === 'NotFoundError') {
-      return { deleted: true, alreadyMissing: true }
+  // Find all JSON files belonging to this customer.
+  for await (const [fileName, fileHandle] of handle.entries()) {
+    if (
+      fileHandle.kind !== 'file' ||
+      !fileName.toLowerCase().endsWith('.json')
+    ) {
+      continue
     }
-    throw error
+
+    let belongsToCustomer = false
+
+    if (fileName.toLowerCase() === expectedFileName) {
+      belongsToCustomer = true
+    } else {
+      try {
+        const file = await fileHandle.getFile()
+        const content = await file.text()
+        const data = JSON.parse(content)
+
+        if (String(data.id) === String(customer.id)) {
+          belongsToCustomer = true
+        }
+      } catch (error) {
+        console.warn(`Could not inspect file: ${fileName}`, error)
+      }
+    }
+
+    if (belongsToCustomer) {
+      filesToDelete.push(fileName)
+    }
+  }
+
+  // Delete all matching customer files.
+  for (const fileName of filesToDelete) {
+    await handle.removeEntry(fileName)
+  }
+
+  return {
+    deleted: true,
+    alreadyMissing: filesToDelete.length === 0,
+    path: `${handle.name}/${expectedFileName}`,
+    removedFiles: filesToDelete,
   }
 }
+
 
 
 
@@ -288,10 +325,11 @@ export async function deleteCustomerFile(customer) {
  * category folder was successfully checked and their
  * corresponding JSON file is missing.
  */
+
 export async function syncCustomersWithFiles(customers) {
   const categories = ['loyal', 'routine', 'cash']
   const checkedCategories = new Set()
-  const existingIds = new Set()
+  const existingCustomers = new Set()
   const existingFileNames = new Set()
 
   for (const category of categories) {
@@ -301,7 +339,6 @@ export async function syncCustomersWithFiles(customers) {
       if (!handle) continue
 
       // Never request permission automatically.
-      // If permission is unavailable, preserve app data.
       if (typeof handle.queryPermission === 'function') {
         const permission = await handle.queryPermission({
           mode: 'read',
@@ -310,7 +347,6 @@ export async function syncCustomersWithFiles(customers) {
         if (permission !== 'granted') continue
       }
 
-      // The folder is accessible, so it can be checked safely.
       checkedCategories.add(category)
 
       for await (const [fileName, fileHandle] of handle.entries()) {
@@ -321,7 +357,9 @@ export async function syncCustomersWithFiles(customers) {
           continue
         }
 
-        existingFileNames.add(`${category}/${fileName.toLowerCase()}`)
+        existingFileNames.add(
+          `${category}/${fileName.toLowerCase()}`
+        )
 
         try {
           const file = await fileHandle.getFile()
@@ -329,11 +367,12 @@ export async function syncCustomersWithFiles(customers) {
           const data = JSON.parse(content)
 
           if (data.id) {
-            existingIds.add(String(data.id))
+            existingCustomers.add(
+              `${category}/${String(data.id)}`
+            )
           }
         } catch (error) {
-          // A malformed JSON file is still an existing file.
-          // Preserve it rather than deleting its customer.
+          // Preserve malformed files rather than deleting customer data.
           console.warn(
             `Could not read customer file: ${fileName}`,
             error,
@@ -346,21 +385,24 @@ export async function syncCustomersWithFiles(customers) {
         error,
       )
 
-      // Do not mark inaccessible folders as checked.
       checkedCategories.delete(category)
     }
   }
 
   const syncedCustomers = customers.filter((customer) => {
+    // Never delete customers from an unchecked category.
     if (!checkedCategories.has(customer.category)) {
       return true
     }
+
+    const customerKey =
+      `${customer.category}/${String(customer.id)}`
 
     const fileName = buildFileName(customer).toLowerCase()
     const fileKey = `${customer.category}/${fileName}`
 
     return (
-      existingIds.has(String(customer.id)) ||
+      existingCustomers.has(customerKey) ||
       existingFileNames.has(fileKey)
     )
   })
@@ -371,4 +413,5 @@ export async function syncCustomersWithFiles(customers) {
     removedCount: customers.length - syncedCustomers.length,
   }
 }
+
 

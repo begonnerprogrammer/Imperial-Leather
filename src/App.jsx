@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { syncCustomersWithFiles } from './utils/customerFile'
 import './Header.css'
 import CustomerTransactions from './components/CustomerTransactions'
@@ -115,41 +115,61 @@ const Page = transactionMatch
   }, [customers])
 
   // Synchronize customer records with PC JSON files.
+  
+  // Synchronize customer records with PC JSON files.
   useEffect(() => {
     let isActive = true
     let isSyncing = false
 
     const synchronizeCustomers = async () => {
-      if (isSyncing) return
+      if (isSyncing || !isActive) return
 
       isSyncing = true
 
       try {
-        const result = await syncCustomersWithFiles(loadCustomers())
+        // Always read the latest browser customer records.
+        const currentCustomers = loadCustomers()
 
-        if (!isActive || result.checkedCategories.length === 0) {
-          return
+        const result = await syncCustomersWithFiles(
+          currentCustomers
+        )
+
+        if (!isActive) return
+
+        if (result.checkedCategories.length > 0) {
+          if (result.removedCount > 0) {
+            setCustomers(result.customers)
+
+            console.log(
+              'Customers removed after PC synchronization:',
+              result.removedCount
+            )
+          }
+
+          console.log('Customer synchronization completed:', {
+            checkedCategories: result.checkedCategories,
+            removedCustomers: result.removedCount,
+          })
         }
-
-        if (result.removedCount > 0) {
-          setCustomers(result.customers)
-        }
-
-        console.log('Customer synchronization completed:', {
-          checkedCategories: result.checkedCategories,
-          removedCustomers: result.removedCount,
-        })
       } catch (error) {
-        console.error('Customer synchronization failed:', error)
+        console.error(
+          'Customer synchronization failed:',
+          error
+        )
       } finally {
         isSyncing = false
       }
     }
 
-    // Synchronize when the app opens.
+    // Check immediately when the application opens.
     synchronizeCustomers()
 
-    // Synchronize when returning to the browser.
+    // Check again every 5 seconds.
+    const syncInterval = setInterval(() => {
+      synchronizeCustomers()
+    }, 5000)
+
+    // Check when returning to the browser.
     const handleFocus = () => {
       synchronizeCustomers()
     }
@@ -164,20 +184,23 @@ const Page = transactionMatch
 
     document.addEventListener(
       'visibilitychange',
-      handleVisibilityChange,
+      handleVisibilityChange
     )
 
     return () => {
       isActive = false
 
+      clearInterval(syncInterval)
+
       window.removeEventListener('focus', handleFocus)
 
       document.removeEventListener(
         'visibilitychange',
-        handleVisibilityChange,
+        handleVisibilityChange
       )
     }
   }, [])
+
 
  const addCustomer = (
   name,

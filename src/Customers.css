@@ -1625,3 +1625,72 @@
   }
 
 }
+
+
+/* =====================================
+   FIX CUSTOMER CATEGORY - IPAD / TABLET
+===================================== */
+
+@media (min-width: 651px) and (max-width: 1024px) {
+
+  /* Main customer container */
+  .customer-manager {
+    width: 90%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* Back to customers button */
+  .customer-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+
+  /* Customer header */
+  .customer-manager-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+
+  /* Search bar wrapper */
+  .customer-search-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* Search input */
+  .customer-search-input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Customer grid */
+  .customer-grid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    box-sizing: border-box;
+  }
+
+  .customer-grid-card {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
