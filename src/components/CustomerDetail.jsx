@@ -61,7 +61,8 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
   const [transactionType, setTransactionType] = useState('Credit Given')
   const [billNo, setBillNo] = useState('')
   const [editingId, setEditingId] = useState(null)
-
+const [transactionPayment, setTransactionPayment] = useState('')
+const [transactionBank, setTransactionBank] = useState('')
   const [status, setStatus] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -83,6 +84,15 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
   }
 
   const transactions = customer.transactions || []
+  const latestTransaction = transactions.reduce(
+  (latest, transaction) => {
+    if (!latest || transaction.date >= latest.date) {
+      return transaction
+    }
+    return latest
+  },
+  null,
+)
   const categoryLabel =
     categoryLabels[customer.category] || 'Customer'
 
@@ -149,12 +159,14 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
   }
 
   const resetTransactionForm = () => {
-    setAmount('')
-    setTransactionDate(today())
-    setTransactionType('Credit Given')
-    setBillNo('')
-    setEditingId(null)
-  }
+  setAmount('')
+  setTransactionDate(today())
+  setTransactionType('Credit Given')
+  setBillNo('')
+  setTransactionPayment('')
+  setTransactionBank('')
+  setEditingId(null)
+}
 
   const handleTransactionSubmit = async (event) => {
     event.preventDefault()
@@ -169,14 +181,16 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
       return
     }
 
-    const transaction = {
-      id: editingId ||
-        `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      amount: numericAmount,
-      date: transactionDate,
-      type: transactionType,
-      billNo: billNo.trim(),
-    }
+   const transaction = {
+  id: editingId ||
+    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  amount: numericAmount,
+  date: transactionDate,
+  type: transactionType,
+  billNo: billNo.trim(),
+  payment: transactionPayment.trim(),
+  bank: transactionBank.trim(),
+}
 
     const updatedTransactions = editingId
       ? transactions.map((item) =>
@@ -199,15 +213,17 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
     )
   }
 
-  const handleEditTransaction = (transaction) => {
-    setEditingId(transaction.id)
-    setAmount(String(transaction.amount))
-    setTransactionDate(transaction.date)
-    setTransactionType(transaction.type)
-    setBillNo(transaction.billNo || '')
-    setShowBalance(true)
-    setStatus(null)
-  }
+ const handleEditTransaction = (transaction) => {
+  setEditingId(transaction.id)
+  setAmount(String(transaction.amount))
+  setTransactionDate(transaction.date)
+  setTransactionType(transaction.type)
+  setBillNo(transaction.billNo || '')
+  setTransactionPayment(transaction.payment || '')
+  setTransactionBank(transaction.bank || '')
+  setShowBalance(true)
+  setStatus(null)
+}
 
   const handleDeleteTransaction = async (transactionId) => {
     const confirmed = window.confirm(
@@ -301,14 +317,14 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
 <div className="customer-detail-row">
   <span className="customer-detail-label">Payment</span>
   <span className="customer-detail-value">
-    {customer.payment || 'Not added'}
+    {latestTransaction?.payment || 'Not added'}
   </span>
 </div>
 
 <div className="customer-detail-row">
   <span className="customer-detail-label">Bank</span>
   <span className="customer-detail-value">
-    {customer.bank || 'Not added'}
+    {latestTransaction?.bank || 'Not added'}
   </span>
 </div>
 
@@ -328,7 +344,7 @@ const [editBank, setEditBank] = useState(customer?.bank || '')
 
           <div className="customer-detail-row">
             <span className="customer-detail-label">
-              Outstanding Balance
+              Current Balance
             </span>
             <span className="customer-detail-value customer-balance-value">
               Rs. {formatBalance(balance)}
@@ -513,7 +529,33 @@ setShowEditCustomer(!showEditCustomer)
               value={billNo}
               onChange={(event) => setBillNo(event.target.value)}
             />
+<label className="transaction-label">
+  Payment
+</label>
 
+<input
+  type="text"
+  className="customer-input"
+  placeholder="Enter payment method"
+  value={transactionPayment}
+  onChange={(event) =>
+    setTransactionPayment(event.target.value)
+  }
+/>
+
+<label className="transaction-label">
+  Bank
+</label>
+
+<input
+  type="text"
+  className="customer-input"
+  placeholder="Enter bank information"
+  value={transactionBank}
+  onChange={(event) =>
+    setTransactionBank(event.target.value)
+  }
+/>
             <div className="balance-actions">
               <button
                 type="submit"
@@ -539,71 +581,94 @@ setShowEditCustomer(!showEditCustomer)
           <div className="transaction-history">
             <h3>Transaction History</h3>
 
-            {transactions.length > 0 ? (
-              [...transactions]
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map((transaction) => (
-                  <div
-                    className="transaction-card"
-                    key={transaction.id}
-                  >
-                    <div className="transaction-info">
-                      <strong>{transaction.type}</strong>
+           
+{[...transactions]
+  .sort((a, b) => a.date.localeCompare(b.date))
+  .map((transaction) => {
+    const transactionBalance =
+      (Number(customer.openingBalance) || 0) +
+      transactions
+        .filter((item) =>
+          item.date < transaction.date ||
+          (
+            item.date === transaction.date &&
+            transactions.indexOf(item) <= transactions.indexOf(transaction)
+          )
+        )
+        .reduce((total, item) => {
+          const amount = Number(item.amount) || 0
 
-                      <span>
-                        Date: {transaction.date}
-                      </span>
+          return total + (
+            item.type === 'Credit Given' ? amount : -amount
+          )
+        }, 0)
 
-                      {transaction.billNo && (
-                        <span>
-                          Bill No: {transaction.billNo}
-                        </span>
-                      )}
+    return (
+      <div
+        className="transaction-card"
+        key={transaction.id}
+      >
+        <div className="transaction-info">
+          <strong>{transaction.type}</strong>
 
-                      <strong
-                        className={
-                          transaction.type === 'Credit Given'
-                            ? 'transaction-credit'
-                            : 'transaction-payment'
-                        }
-                      >
-                        {transaction.type === 'Credit Given' ? '+' : '-'}
-                        Rs. {formatBalance(transaction.amount)}
-                      </strong>
-                    </div>
+          <span>
+            Date: {transaction.date}
+          </span>
 
-                    <div className="transaction-actions">
-                      <button
-                        type="button"
-                        className="transaction-edit-btn"
-                        disabled={saving}
-                        onClick={() =>
-                          handleEditTransaction(transaction)
-                        }
-                        aria-label="Edit transaction"
-                      >
-                        <i className="fa-solid fa-pen"></i>
-                      </button>
+          {transaction.billNo && (
+            <span>
+              Bill No: {transaction.billNo}
+            </span>
+            
+          )}
+<span>
+  Payment: {transaction.payment || 'Not added'}
+</span>
 
-                      <button
-                        type="button"
-                        className="transaction-delete-btn"
-                        disabled={saving}
-                        onClick={() =>
-                          handleDeleteTransaction(transaction.id)
-                        }
-                        aria-label="Delete transaction"
-                      >
-                        <i className="fa-solid fa-trash"></i>
-                      </button>
-                    </div>
-                  </div>
-                ))
-            ) : (
-              <div className="customer-empty">
-                No transactions yet.
-              </div>
-            )}
+<span>
+  Bank: {transaction.bank || 'Not added'}
+</span>
+          <strong
+            className={
+              transaction.type === 'Credit Given'
+                ? 'transaction-credit'
+                : 'transaction-payment'
+            }
+          >
+            {transaction.type === 'Credit Given' ? '+' : '-'}
+            Rs. {formatBalance(transaction.amount)}
+          </strong>
+
+          <strong className="transaction-balance">
+            Current Balance: Rs. {formatBalance(transactionBalance)}
+          </strong>
+        </div>
+
+        <div className="transaction-actions">
+          <button
+            type="button"
+            className="transaction-edit-btn"
+            disabled={saving}
+            onClick={() => handleEditTransaction(transaction)}
+            aria-label="Edit transaction"
+          >
+            <i className="fa-solid fa-pen"></i>
+          </button>
+
+          <button
+            type="button"
+            className="transaction-delete-btn"
+            disabled={saving}
+            onClick={() => handleDeleteTransaction(transaction.id)}
+            aria-label="Delete transaction"
+          >
+            <i className="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    )
+  })}
+
           </div>
         </div>
       )}

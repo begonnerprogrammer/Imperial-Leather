@@ -54,17 +54,29 @@ async function getRememberedDirectoryHandle(category) {
   }
 }
 
+
 function buildCustomerFile(customer) {
   const transactions = customer.transactions || []
 
-  const calculatedBalance =
-    (Number(customer.openingBalance) || 0) +
-    transactions.reduce((total, transaction) => {
-      const amount = Number(transaction.amount) || 0
-      return total + (
-        transaction.type === 'Credit Given' ? amount : -amount
-      )
-    }, 0)
+  let runningBalance = Number(customer.openingBalance) || 0
+
+  const savedTransactions = transactions.map((transaction) => {
+  const amount = Number(transaction.amount) || 0
+
+  runningBalance +=
+    transaction.type === 'Credit Given' ? amount : -amount
+
+  return {
+    id: transaction.id,
+    amount,
+    date: transaction.date,
+    type: transaction.type,
+    billNo: transaction.billNo || '',
+    payment: transaction.payment || '',
+    bank: transaction.bank || '',
+    outstandingBalance: runningBalance,
+  }
+})
 
   return JSON.stringify(
     {
@@ -72,24 +84,20 @@ function buildCustomerFile(customer) {
       name: customer.name,
       city: customer.city || '',
       payment: customer.payment || '',
-bank: customer.bank || '',
+      bank: customer.bank || '',
       category: categoryNames[customer.category] || customer.category,
       addedOn: customer.createdAt,
       openingBalance: Number(customer.openingBalance) || 0,
-      balance: calculatedBalance,
-      transactions: transactions.map((transaction) => ({
-        id: transaction.id,
-        amount: Number(transaction.amount),
-        date: transaction.date,
-        type: transaction.type,
-        billNo: transaction.billNo || '',
-      })),
+      balance: runningBalance,
+      outstandingBalance: runningBalance,
+      transactions: savedTransactions,
       updatedAt: new Date().toISOString(),
     },
     null,
     2,
   )
 }
+
 
 function buildFileName(customer) {
   const safeName = customer.name
