@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { syncCustomersWithFiles } from './utils/customerFile'
 import './Header.css'
-
+import CustomerTransactions from './components/CustomerTransactions'
 import Home from './pages/Home'
 import Customers from './pages/Customers'
 import Loyal from './pages/Loyal'
@@ -79,16 +79,32 @@ function App() {
   const [pathname, setPathname] = usePathname()
   const [customers, setCustomers] = useState(loadCustomers)
 
-  const detailMatch = pathname.match(/^\/customer\/([^/]+)$/)
+const transactionMatch = pathname.match(
+  /^\/customer\/([^/]+)\/transactions$/
+)
 
-  const detailCustomer = detailMatch
-    ? customers.find(
-        (customer) =>
-          customer.id === decodeURIComponent(detailMatch[1]),
-      )
+const detailMatch = pathname.match(
+  /^\/customer\/([^/]+)$/
+)
+
+const customerId = transactionMatch
+  ? transactionMatch[1]
+  : detailMatch
+    ? detailMatch[1]
     : null
 
-  const Page = detailMatch ? CustomerDetail : pages[pathname] || Home
+const detailCustomer = customerId
+  ? customers.find(
+      (customer) =>
+        customer.id === decodeURIComponent(customerId),
+    )
+  : null
+
+const Page = transactionMatch
+  ? CustomerTransactions
+  : detailMatch
+    ? CustomerDetail
+    : pages[pathname] || Home
 
   // Save customer information in browser storage.
   useEffect(() => {
@@ -288,15 +304,16 @@ function App() {
 
         <section className="hero-section">
           <div className="hero-content">
-            <Page
-              key={pathname}
-              onNavigate={goTo}
-              customers={customers}
-              onAddCustomer={addCustomer}
-              onUpdateCustomer={updateCustomer}
-              onDeleteCustomer={deleteCustomer}
-              customer={detailCustomer}
-            />
+          <Page
+  key={pathname}
+  onNavigate={goTo}
+  customers={customers}
+  onAddCustomer={addCustomer}
+  onUpdateCustomer={updateCustomer}
+  onDeleteCustomer={deleteCustomer}
+  customer={detailCustomer}
+  isTransactionPage={Boolean(transactionMatch)}
+/>
           </div>
         </section>
       </header>

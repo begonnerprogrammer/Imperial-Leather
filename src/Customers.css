@@ -669,3 +669,414 @@
   }
 }
 
+
+
+
+
+/* Separate transaction details page */
+
+.transaction-page-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 850px;
+  margin: 20px 0;
+}
+
+.transaction-page-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border: 1px solid rgba(185, 154, 97, 0.35);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.65);
+  min-width: 0;
+}
+
+.transaction-page-summary span {
+  color: #c6a46b;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.transaction-page-summary strong {
+  color: #f4e8d5;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-edit-panel {
+  max-width: 650px;
+  margin-bottom: 24px;
+}
+
+.transaction-table {
+  width: 100%;
+  max-width: 1100px;
+  overflow-x: auto;
+}
+
+.transaction-table-header,
+.transaction-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1fr 1.2fr 100px;
+  align-items: center;
+  gap: 12px;
+  min-width: 850px;
+}
+
+.transaction-table-header {
+  padding: 12px 14px;
+  color: #c6a46b;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.transaction-row {
+  padding: 14px;
+  border: 1px solid rgba(185, 154, 97, 0.35);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.7);
+}
+
+.transaction-row-date,
+.transaction-row-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row-date strong,
+.transaction-row-balance {
+  color: #e6cb96;
+}
+
+.transaction-row-date span,
+.transaction-row-bank span {
+  color: #f4e8d5;
+}
+
+.transaction-row-date small,
+.transaction-row-bank small {
+  color: #c6a46b;
+  font-size: 10px;
+}
+
+.transaction-row-amount {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row-balance {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row .transaction-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+}
+
+.transaction-row .transaction-edit-btn,
+.transaction-row .transaction-delete-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 650px) {
+  .transaction-page-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-table {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .transaction-table-header,
+  .transaction-row {
+    min-width: 850px;
+  }
+
+  .transaction-edit-panel {
+    max-width: 100%;
+  }
+}
+
+
+/* =================================
+   TRANSACTION PAGE LAYOUT
+================================= */
+
+/* Customer name and back button */
+
+.transaction-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 35px;
+  width: min(850px, 90vw);
+  margin: 10px 0 12px;
+}
+
+.transaction-page-heading h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.transaction-back-btn {
+  flex-shrink: 0;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+/* Customer summary - four items in one row */
+
+.transaction-page-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(850px, 90vw);
+  margin: 25px 0 30px;
+}
+
+.transaction-summary-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 17px 14px;
+  border: 1px solid rgba(185, 154, 97, 0.4);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.transaction-summary-item span {
+  color: #c6a46b;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.transaction-summary-item strong {
+  color: #f4e8d5;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-summary-item:last-child strong {
+  color: #e6cb96;
+}
+
+/* Transaction history */
+
+.transaction-page-history {
+  width: min(1000px, 95vw);
+  margin: 25px 0 30px;
+}
+
+.transaction-page-history > h3 {
+  margin-bottom: 18px;
+}
+
+/* Transaction table without horizontal scrolling */
+
+.transaction-table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 9px;
+  min-width: 0;
+}
+
+.transaction-table-header,
+.transaction-row {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1.5fr)
+    minmax(130px, 1.3fr)
+    minmax(110px, 1fr)
+    minmax(110px, 1fr)
+    85px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.transaction-table-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(185, 154, 97, 0.5);
+  color: #c6a46b;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.transaction-row {
+  padding: 15px 14px;
+  border: 1px solid rgba(185, 154, 97, 0.35);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.7);
+}
+
+.transaction-row-date,
+.transaction-row-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: #f4e8d5;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row-date strong {
+  color: #e6cb96;
+  font-size: 12px;
+}
+
+.transaction-row-date small,
+.transaction-row-bank small {
+  color: #c6a46b;
+}
+
+.transaction-row-amount,
+.transaction-row-balance {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row-amount {
+  color: #e6cb96;
+}
+
+.transaction-row-balance {
+  color: #f4e8d5;
+}
+
+.transaction-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+/* Add transaction form below history */
+
+.transaction-edit-panel {
+  width: min(600px, 95vw);
+  max-width: 600px;
+  margin-top: 30px;
+  scroll-margin-top: 25px;
+}
+
+.transaction-edit-panel h3 {
+  margin-bottom: 8px;
+}
+
+/* =================================
+   RESPONSIVE TRANSACTION PAGE
+================================= */
+
+@media (max-width: 900px) {
+  .transaction-page-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transaction-table-header {
+    display: none;
+  }
+
+  .transaction-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .transaction-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .transaction-page-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .transaction-page-heading h1 {
+    font-size: 32px;
+  }
+
+  .transaction-back-btn {
+    width: fit-content;
+  }
+
+  .transaction-page-summary {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .transaction-summary-item {
+    padding: 13px 10px;
+  }
+
+  .transaction-summary-item strong {
+    font-size: 11px;
+  }
+
+  .transaction-page-history {
+    width: 100%;
+  }
+
+  .transaction-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+    padding: 13px 10px;
+  }
+
+  .transaction-edit-panel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .transaction-page-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-row {
+    grid-template-columns: 1fr;
+  }
+}
+
