@@ -176,9 +176,20 @@ function CustomerDetail({
 
   return (
     <>
-      <span className="hero-subtitle">CUSTOMER DETAILS</span>
+     <span className="hero-subtitle">CUSTOMER DETAILS</span>
 
-      <h1>{customer.name}</h1>
+<div className="customer-detail-heading">
+  <h1>{customer.name}</h1>
+
+  <a
+    href={categoryPath}
+    className="customer-back-btn"
+    onClick={(event) => onNavigate(event, categoryPath)}
+  >
+    <i className="fa-solid fa-arrow-left"></i>
+    Back to {categoryLabel}
+  </a>
+</div>
 
       <p>
         View and manage {customer.name}'s customer information,
@@ -248,55 +259,50 @@ function CustomerDetail({
 
       <div className="customer-detail-actions">
 
-        <button
-          type="button"
-          className="customer-balance-btn"
-          onClick={(event) =>
-            onNavigate(
-              event,
-              `/customer/${customer.id}/transactions`
-            )
-          }
-        >
-          <i className="fa-solid fa-wallet"></i>
-          Transactions
-        </button>
+  <button
+    type="button"
+    className="customer-balance-btn customer-transactions-btn"
+    onClick={(event) =>
+      onNavigate(
+        event,
+        `/customer/${customer.id}/transactions`
+      )
+    }
+  >
+    <i className="fa-solid fa-wallet"></i>
+    Transactions
+  </button>
 
-        <button
-          type="button"
-          className="customer-balance-btn"
-          onClick={() => {
-            setEditName(customer.name)
-            setEditCity(customer.city || '')
-            setEditPayment(customer.payment || '')
-            setEditBank(customer.bank || '')
-            setShowEditCustomer(!showEditCustomer)
-          }}
-        >
-          <i className="fa-solid fa-pen"></i>
-          Edit Customer
-        </button>
+  <div className="customer-management-actions">
 
-        <a
-          href={categoryPath}
-          className="hero-btn"
-          onClick={(event) => onNavigate(event, categoryPath)}
-        >
-          <i className="fa-solid fa-arrow-left"></i>
-          BACK TO {categoryLabel.toUpperCase()}
-        </a>
+    <button
+      type="button"
+      className="customer-balance-btn"
+      onClick={() => {
+        setEditName(customer.name)
+        setEditCity(customer.city || '')
+        setEditPayment(customer.payment || '')
+        setEditBank(customer.bank || '')
+        setShowEditCustomer(!showEditCustomer)
+      }}
+    >
+      <i className="fa-solid fa-pen"></i>
+      Edit Customer
+    </button>
 
-        <button
-          type="button"
-          className="customer-remove-btn"
-          disabled={saving}
-          onClick={handleDeleteCustomer}
-        >
-          <i className="fa-solid fa-trash"></i>
-          Delete Customer
-        </button>
+    <button
+      type="button"
+      className="customer-remove-btn"
+      disabled={saving}
+      onClick={handleDeleteCustomer}
+    >
+      <i className="fa-solid fa-trash"></i>
+      Delete Customer
+    </button>
 
-      </div>
+  </div>
+
+</div>
 
       {showEditCustomer && (
         <form
